@@ -5,6 +5,7 @@ interface DiscordNotifyBody {
   uploaderName?: string;
   note?: string;
   fileSize?: number;
+  durationText?: string;
   driveFileId?: string;
   passcode?: string;
 }
@@ -37,10 +38,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const fileName = body.fileName?.trim() || "Untitled video";
-  const uploaderName = body.uploaderName?.trim() || "Unknown";
-  const driveLink = body.driveFileId
-    ? `https://drive.google.com/file/d/${body.driveFileId}/view`
+  const fileName = (body.fileName?.trim() || "Untitled video").slice(0, 150);
+  const uploaderName = (body.uploaderName?.trim() || "Unknown").slice(0, 80);
+  const validDriveId =
+    body.driveFileId && /^[a-zA-Z0-9_-]+$/.test(body.driveFileId)
+      ? body.driveFileId
+      : undefined;
+  const driveLink = validDriveId
+    ? `https://drive.google.com/file/d/${validDriveId}/view`
     : undefined;
 
   const fields = [
@@ -48,8 +53,20 @@ export async function POST(request: NextRequest) {
     { name: "File size", value: formatBytes(body.fileSize), inline: true },
   ];
 
+  if (body.durationText?.trim()) {
+    fields.push({
+      name: "Length",
+      value: body.durationText.trim().slice(0, 20),
+      inline: true,
+    });
+  }
+
   if (body.note?.trim()) {
-    fields.push({ name: "Note", value: body.note.trim(), inline: false });
+    fields.push({
+      name: "Note",
+      value: body.note.trim().slice(0, 500),
+      inline: false,
+    });
   }
 
   if (driveLink) {

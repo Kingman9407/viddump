@@ -3,44 +3,24 @@ import {
   createResumableUploadSession,
   getDriveConfigStatus,
 } from "@/lib/google-drive";
+import { buildSavedFileName } from "@/lib/video-metadata";
 
 interface UploadSessionRequestBody {
   fileName?: string;
   customName?: string;
   mimeType?: string;
   fileSize?: number;
+  durationSeconds?: number;
   uploaderName?: string;
   note?: string;
   passcode?: string;
-}
-
-function sanitizePart(value: string): string {
-  return value.replace(/[\\/:*?"<>|]+/g, "-").trim();
-}
-
-function buildSavedFileName(
-  originalName: string,
-  customName: string | undefined,
-  uploaderName: string
-): string {
-  const dotIndex = originalName.lastIndexOf(".");
-  const ext = dotIndex > 0 ? originalName.slice(dotIndex) : "";
-  const originalBase = dotIndex > 0 ? originalName.slice(0, dotIndex) : originalName;
-
-  const titlePart = sanitizePart(customName?.trim() || originalBase) || "video";
-  const userPart = sanitizePart(uploaderName) || "user";
-
-  return `${titlePart} - ${userPart}${ext}`;
 }
 
 export async function POST(request: NextRequest) {
   const config = getDriveConfigStatus();
   if (!config.configured) {
     return NextResponse.json(
-      {
-        error: "Google Drive is not configured yet.",
-        missing: config.missing,
-      },
+      { error: "Google Drive is not configured yet." },
       { status: 503 }
     );
   }
@@ -92,13 +72,22 @@ export async function POST(request: NextRequest) {
     uploaderName
   );
 
+  const durationSeconds =
+    typeof body.durationSeconds === "number" &&
+    Number.isFinite(body.durationSeconds) &&
+    body.durationSeconds > 0
+      ? Math.round(body.durationSeconds)
+      : undefined;
+
   try {
     const origin = request.headers.get("origin");
     const uploadUrl = await createResumableUploadSession({
       fileName: savedFileName,
+      originalFileName: fileName,
       mimeType,
       fileSize,
       uploaderName,
+      durationSeconds,
       note: body.note,
       origin,
     });

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useId, useState } from "react";
-import type { DriveVideoFile } from "@/lib/google-drive";
+import type { GalleryVideoItem } from "@/app/api/drive/files/route";
+import { formatDuration } from "@/lib/video-metadata";
 
 interface DriveStatus {
   configured: boolean;
@@ -11,7 +12,7 @@ interface DriveStatus {
 
 interface FilesResponse {
   configured: boolean;
-  files: DriveVideoFile[];
+  files: GalleryVideoItem[];
   error?: string;
 }
 
@@ -36,6 +37,69 @@ function formatDate(iso?: string): string {
   } catch {
     return iso;
   }
+}
+
+function VideoThumbnail({
+  file,
+  passcode,
+}: {
+  file: GalleryVideoItem;
+  passcode: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const durationLabel = formatDuration(file.durationSeconds);
+
+  const thumbParams = new URLSearchParams({ fileId: file.id });
+  if (passcode.trim()) {
+    thumbParams.set("passcode", passcode.trim());
+  }
+  const thumbSrc = `/api/drive/thumbnail?${thumbParams.toString()}`;
+
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
+      {file.hasThumbnail && !imgFailed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={thumbSrc}
+          alt={`Thumbnail for ${file.name}`}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-400">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-8 w-8 fill-none stroke-current"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          <span className="text-[11px] font-medium text-slate-400">
+            Processing thumbnail...
+          </span>
+        </div>
+      )}
+
+      <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+        {file.resolution ? (
+          <span className="rounded-md bg-black/75 px-2 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur-xs">
+            {file.resolution}
+          </span>
+        ) : (
+          <span />
+        )}
+        {durationLabel && (
+          <span className="rounded-md bg-black/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur-xs">
+            {durationLabel}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function VideoList() {
@@ -166,7 +230,7 @@ export function VideoList() {
           disabled={loading}
           className="min-h-12 w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
         >
-          {loading ? "Checking..." : "Unlock Videos"}
+          {loading ? "Checking..." : "Unlock Gallery"}
         </button>
       </form>
     );
@@ -229,35 +293,49 @@ export function VideoList() {
           </Link>
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {files.map((file) => {
             const downloadParams = new URLSearchParams({ fileId: file.id });
             if (passcode.trim()) {
               downloadParams.set("passcode", passcode.trim());
             }
             const downloadHref = `/api/drive/download?${downloadParams.toString()}`;
+            const durationLabel = formatDuration(file.durationSeconds);
 
             return (
               <li
                 key={file.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-950"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-950"
               >
-                <div className="space-y-1.5">
-                  <h2
-                    className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100"
-                    title={file.name}
-                  >
-                    {file.name}
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatBytes(file.size)}
-                    {file.createdTime ? ` · ${formatDate(file.createdTime)}` : ""}
-                  </p>
-                  {file.description && (
-                    <p className="whitespace-pre-line rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      {file.description}
+                <div className="space-y-3">
+                  <VideoThumbnail file={file} passcode={passcode} />
+
+                  <div className="space-y-1">
+                    <h2
+                      className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100"
+                      title={file.name}
+                    >
+                      {file.name}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {formatBytes(file.size)}
+                      {durationLabel ? ` · ${durationLabel}` : ""}
+                      {file.createdTime ? ` · ${formatDate(file.createdTime)}` : ""}
                     </p>
-                  )}
+                    {file.originalFileName && (
+                      <p
+                        className="truncate text-[11px] text-slate-400 dark:text-slate-500"
+                        title={`Original file: ${file.originalFileName}`}
+                      >
+                        Original: {file.originalFileName}
+                      </p>
+                    )}
+                    {file.description && (
+                      <p className="whitespace-pre-line rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                        {file.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">

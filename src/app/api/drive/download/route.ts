@@ -28,10 +28,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [metadata, driveResponse] = await Promise.all([
-      getDriveFileMetadata(fileId),
-      fetchDriveFileStream(fileId),
-    ]);
+    const metadata = await getDriveFileMetadata(fileId);
+    const driveResponse = await fetchDriveFileStream(fileId);
 
     const safeName = (metadata.name || "video.mp4").replace(/["\r\n]/g, "_");
     const headers = new Headers();
@@ -52,6 +50,9 @@ export async function GET(request: NextRequest) {
       headers,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN_OUTSIDE_FOLDER") {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
     const message =
       error instanceof Error ? error.message : "Failed to download video.";
     return NextResponse.json({ error: message }, { status: 500 });

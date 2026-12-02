@@ -35,11 +35,11 @@ export default function HomePage() {
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            1. Pick or Drop Video
+            1. Multi-Video Queue
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Drag and drop MP4, MOV, or WebM files with instant local preview
-            before uploading.
+            Add multiple videos at once, rename each clip, and automatically
+            detect files already uploaded by filename.
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
@@ -48,19 +48,16 @@ export default function HomePage() {
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Videos stream straight from the browser to Google Drive with live
-            progress tracking.
+            progress and Discord notifications.
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            3. Custom Name &amp; Discord
+            3. Gallery with Thumbnails
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-            Saves each video as{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs dark:bg-slate-800">
-              Custom Name - Your Name
-            </code>{" "}
-            and notifies Discord via webhook.
+            Browse uploaded clips with thumbnails, video length, and one-click
+            downloads protected by your passcode.
           </p>
         </div>
       </section>
